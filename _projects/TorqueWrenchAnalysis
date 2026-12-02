@@ -1,0 +1,58 @@
+---
+layout: project
+title: Torque Wrench Analysis
+description: 
+technologies: 
+image:
+---
+
+**Technologies and Skills Used**: Autodesk Fusion, ANSYS Mechanical
+
+In my mechanics of materials class, I was tasked with designing a 3/8" drive torque wrench rated for 600 in-lbf. I was given a baseline model that I had to analyze in ANSYS, explore how it fails the criteria, then improve the design to meet criteriHanda which I verified in ANSYS. 
+
+Constraints: 
+- Wrench must not fail due to static loading, crack growth or fatigue (can sustain torque cyles 10^5 times).
+    - safety factor of Xo = 2 for yield or brittle failure 
+    - safety factor of XK = 2 for crack growth from an assumed crack of depth 0.04 inches(1 mm).
+    - fatigue stress safety factor of XS = 1.5
+- Wrench must deflect at least 1 in at the rated torque of 600 in-lbf.
+- Material must be corrosion resistant, recyclable, low cost, low weight and machinable.
+
+## 1. The Baseline Design##
+### Hand Calculation###
+The baseline is M42 steel with L = 16 in, h = 0.45 in, b = 0.5 in and E = 32 × 10⁶ psi. I modeled it as a uniform cantilever with a lateral load F = T/L = 600/16 = 37.5 lbf at the free end.
+I     = b h³ / 12              = (0.5)(0.45)³ / 12                   = 3.797 × 10⁻³ in⁴
+σ_max = 6T / (b h²)            = 6(600) / [(0.5)(0.45)²]             = 35,556 psi = 35.56 ksi
+δ     = F L³ / (3 E I)         = (37.5)(16)³ / [3(32 × 10⁶)(3.797 × 10⁻³)]  = 0.421 in
+
+### FEM Calculation###
+The ANSYS model used T = 600 in-lbf, applied as a lateral force F = T/L = 37.5 lbf, with the upper 0.4 in of the drive clamped.
+
+<figure class="figure-block">
+    <img src="{{ '/assets/images/torquewrenchBaselineStress.png' | relative_url }}" alt="Stress Contour of Baseline Torque Wrench Design">
+    <figcaption>Stress Contour of Baseline Torque Wrench Design</figcaption>
+  </figure>
+<figure class="figure-block">
+    <img src="{{ '/assets/images/torquewrenchBaselineDeform.png' | relative_url }}" alt="Deformation Contour of Baseline Torque Wrench Design">
+    <figcaption>Deformation Contour of Baseline Torque Wrench Design</figcaption>
+  </figure>
+
+Maximum normal stress - Hand calculation: 35.56 ksi - FEM: 67.2 ksi - Difference: 4.7%
+Maximum deformation - Hand calculation: 0.421 in - FEM: 0.467 in - Difference: 9.9%
+
+The normal stress values are different because the hand calculation gives the nominal bending stress at the surface of a uniform bar. The FEM maximum is taken anywhere in the model, and it sits where the handle meets the drive block. The geometry changes there and the clamped boundary holds the bar in place, so the local stress is higher than the beam formula predicts. If that junction has a sharp corner, the FEM stress keeps climbing as the mesh gets finer, which makes the peak value depend on element size. 
+
+The deformation values are different because the hand calculation uses Euler-Bernoulli beam theory with a perfectly rigid root. The FEM treats the part as a 3D solid, so the root region can deform too. The drive block rotates a little under the torque and the material near the junction flexes, and both add to the deflection at the load point. They also depend on how the load is applied in the model. A load spread over a face or edge, rather than a point at L from the drive axis, changes the effective arm slightly.
+
+## 2. The Improved Design##
+
+<figure class="figure-block">
+    <img src="{{ '/assets/images/torquewrenchNewFullCad.png' | relative_url }}" alt="Improved Design CAD">
+    <figcaption>Improved Design CAD</figcaption>
+  </figure>
+<figure class="figure-block">
+    <img src="{{ '/assets/images/torqueWrenchNewCloseCad.png' | relative_url }}" alt="Close-up of Drive Section">
+    <figcaption>Close-up of Drive Section</figcaption>
+  </figure>
+
+  
