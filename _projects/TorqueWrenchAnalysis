@@ -3,29 +3,32 @@ layout: project
 title: Torque Wrench Analysis
 description: 
 technologies: 
-image:
+image: /assets/images/torqueWrenchCoverPic.png
 ---
 
 **Technologies and Skills Used**: Autodesk Fusion, ANSYS Mechanical
 
-In my mechanics of materials class, I was tasked with designing a 3/8" drive torque wrench rated for 600 in-lbf. I was given a baseline model that I had to analyze in ANSYS, explore how it fails the criteria, then improve the design to meet criteriHanda which I verified in ANSYS. 
+In my mechanics of materials class, I was tasked with designing a 3/8" drive torque wrench rated for 600 in-lbf. I was given a baseline model that I had to analyze in ANSYS, explore how it fails the contraints, then improve the design to meet the requirements which I verified in ANSYS. 
 
 Constraints: 
 - Wrench must not fail due to static loading, crack growth or fatigue (can sustain torque cyles 10^5 times).
     - safety factor of Xo = 2 for yield or brittle failure 
-    - safety factor of XK = 2 for crack growth from an assumed crack of depth 0.04 inches(1 mm).
+    - safety factor of XK = 2 for crack growth from an assumed crack of depth 0.04 inches (1 mm).
     - fatigue stress safety factor of XS = 1.5
 - Wrench must deflect at least 1 in at the rated torque of 600 in-lbf.
 - Material must be corrosion resistant, recyclable, low cost, low weight and machinable.
 
-## 1. The Baseline Design##
-### Hand Calculation###
+## 1. The Baseline Design ##
+### Hand Calculation ###
 The baseline is M42 steel with L = 16 in, h = 0.45 in, b = 0.5 in and E = 32 × 10⁶ psi. I modeled it as a uniform cantilever with a lateral load F = T/L = 600/16 = 37.5 lbf at the free end.
+
 I     = b h³ / 12              = (0.5)(0.45)³ / 12                   = 3.797 × 10⁻³ in⁴
+
 σ_max = 6T / (b h²)            = 6(600) / [(0.5)(0.45)²]             = 35,556 psi = 35.56 ksi
+
 δ     = F L³ / (3 E I)         = (37.5)(16)³ / [3(32 × 10⁶)(3.797 × 10⁻³)]  = 0.421 in
 
-### FEM Calculation###
+### FEM Calculation ###
 The ANSYS model used T = 600 in-lbf, applied as a lateral force F = T/L = 37.5 lbf, with the upper 0.4 in of the drive clamped.
 
 <figure class="figure-block">
@@ -44,7 +47,7 @@ The normal stress values are different because the hand calculation gives the no
 
 The deformation values are different because the hand calculation uses Euler-Bernoulli beam theory with a perfectly rigid root. The FEM treats the part as a 3D solid, so the root region can deform too. The drive block rotates a little under the torque and the material near the junction flexes, and both add to the deflection at the load point. They also depend on how the load is applied in the model. A load spread over a face or edge, rather than a point at L from the drive axis, changes the effective arm slightly.
 
-## 2. The Improved Design##
+## 2. The Improved Design ##
 
 <figure class="figure-block">
     <img src="{{ '/assets/images/torquewrenchNewFullCad.png' | relative_url }}" alt="Improved Design CAD">
@@ -55,4 +58,30 @@ The deformation values are different because the hand calculation uses Euler-Ber
     <figcaption>Close-up of Drive Section</figcaption>
   </figure>
 
-  
+The improved design is a rectangular cantilever handle made from normalized AISI 1030 carbon steel with L = 28 in, h = 0.47 in and b = 0.60 in. I found these dimensions with a [Matlab script]({{ "/projects/TorqueWrenchMatlab" | relative_url }}) that takes the Granta material properties and the handle geometry, then checks each requirement at the rated torque of 600 in-lbf. The script computes the maximum bending stress, the load point deflection, and the safety factors for strength, crack growth and fatigue. I swept h and b and kept the lightest combination that passed everything. Two constraints ended up nearly tight: the 1 in deflection requirement and the fatigue safety factor. The improved design also has fillets at the drive to reduce the stress at the corner. 
+
+<figure class="figure-block">
+    <img src="{{ '/assets/images/torqueWrenchMatlabOutput.png' | relative_url }}" alt="Matlab Output">
+    <figcaption>Matlab Output</figcaption>
+  </figure>
+
+I chose normalized AISI 1030 carbon steel because it meets the above requirements and has specific material properties that allow the bar to deform but not fail.
+
+Material properties:
+Young's modulus = 30.2 x 10⁶ psi
+Poisson's ratio	= 0.285
+Ultimate strength	= 67.4 ksi
+Fracture toughness K_IC	= 41.9 ksi√in
+Fatigue strength, 10⁵ cycles = 41 ksi
+Density	= 0.282 lb/in³
+
+<figure class="figure-block">
+    <img src="{{ '/assets/images/torqueWrenchNewMesh.png' | relative_url }}" alt="Improved Design Mesh">
+    <figcaption>Improved Design Mesh</figcaption>
+  </figure>
+<figure class="figure-block">
+    <img src="{{ '/assets/images/torqueWrenchNewBCSLoads.png' | relative_url }}" alt="Load and Boundary Condition for Analysis">
+    <figcaption>Load and Boundary Condition for Analysis</figcaption>
+  </figure>
+
+  At A, the 4 sides of the drive have a fixed boundary condition and at B, the force is applied to the face at the end of the beam with a magnitude of the torque/length. 600 in-lbf / 28 in = 21.429 lbf. 
