@@ -68,7 +68,7 @@ Fatigue >= 1.5 - Hand Calculation: 4.22 - FEM: 2.23 - PASS
 ## 2. The Improved Design ##
 
 <figure class="figure-block">
-    <img src="{{ '/assets/images/torquewrenchNewFullCadFinal.png' | relative_url }}" alt="Improved Design CAD">
+    <img src="{{ '/assets/images/torqueWrenchNewFullCadFinal.png' | relative_url }}" alt="Improved Design CAD">
     <figcaption>Improved Design CAD</figcaption>
   </figure>
 <figure class="figure-block">
