@@ -4,6 +4,7 @@ title: MATLAB Code
 description: 
 technologies: 
 image:
+toc: True
 ---
 
 %% torque_wrench_check.m
@@ -274,5 +275,5 @@ function printReport(m, L, h, b, req, r)
         fprintf('\n >>> DESIGN DOES NOT MEET ALL REQUIREMENTS <<<\n');
 
     end
-    
+
 end
