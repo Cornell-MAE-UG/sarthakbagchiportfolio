@@ -6,6 +6,11 @@ technologies:
 image: /assets/images/torqueWrenchCoverPic.png
 ---
 
+<figure class="figure-block">
+    <img src="{{ '/assets/images/torqueWrenchCoverPic.png' | relative_url }}" alt="">
+    <figcaption></figcaption>
+  </figure>
+
 **Technologies and Skills Used**: Autodesk Fusion, ANSYS Mechanical
 
 In my mechanics of materials class, I was tasked with designing a 3/8" drive torque wrench rated for 600 in-lbf. I was given a baseline model that I had to analyze in ANSYS, explore how it fails the contraints, then improve the design to meet the requirements which I verified in ANSYS. 
@@ -63,11 +68,11 @@ Fatigue >= 1.5 - Hand Calculation: 4.22 - FEM: 2.23 - PASS
 ## 2. The Improved Design ##
 
 <figure class="figure-block">
-    <img src="{{ '/assets/images/torquewrenchNewFullCad.png' | relative_url }}" alt="Improved Design CAD">
+    <img src="{{ '/assets/images/torquewrenchNewFullCadFinal.png' | relative_url }}" alt="Improved Design CAD">
     <figcaption>Improved Design CAD</figcaption>
   </figure>
 <figure class="figure-block">
-    <img src="{{ '/assets/images/torqueWrenchNewCloseCad.png' | relative_url }}" alt="Close-up of Drive Section">
+    <img src="{{ '/assets/images/torqueWrenchNewCloseCadFinal.png' | relative_url }}" alt="Close-up of Drive Section">
     <figcaption>Close-up of Drive Section</figcaption>
   </figure>
 
