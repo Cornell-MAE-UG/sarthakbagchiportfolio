@@ -7,149 +7,272 @@ image:
 ---
 
 %% torque_wrench_check.m
+
 % MAE 3270 Last HW - 600 in-lbf horizontally indicating torque wrench
+
 % Hand-calculation checker: enter materials and dimensions, get PASS/FAIL
+
 % on every requirement.
+
 %
+
 % Model: uniform rectangular cantilever (thickness b, width h, length L),
+
 % load P = M/L applied laterally at the free end, bending about the
+
 % "thickness" axis so I = b*h^3/12 and c = h/2.
+
 %
+
 %   sigma_max = 6*M/(b*h^2)
+
 %   delta     = P*L^3/(3*E*I)
+
 %   X_o       = su/sigma_max            (strength)
+
 %   X_K       = KIC/(Y*sigma_max*sqrt(pi*a))   (crack growth)
+
 %   X_S       = s_fatigue/sigma_max     (fatigue, R = -1, so amplitude = max)
+
 %
+
 % Baseline check (M42, L=16, h=0.45, b=0.5) should give:
+
 %   delta = 0.421 in, sigma = 35.56 ksi, Xo = 10.4, XK = 1.06, XS = 4.22,
+
 %   weight = 1.04 lb, cost = $6.26
+
 
 clear; clc;
 
 %% 1. REQUIREMENTS
+
 req.M         = 600;    % rated torque (in-lbf)
+
 req.defl_min  = 1.0;    % minimum load point deflection (in)
+
 req.Xo        = 2.0;    % safety factor, yield/brittle failure
+
 req.XK        = 2.0;    % safety factor, crack growth
+
 req.XS        = 1.5;    % safety factor, fatigue (10^5 cycles, R = -1)
+
 req.a         = 0.04;   % assumed crack depth (in)
+
 req.Y         = 1.12;   % geometry factor for edge crack (matches baseline)
 
+
 %% 2. GEOMETRY
+
 L = 28      % drive to load point (in)
+
 h = 0.47;    % width (in)
+
 b = 0.6;    % thickness (in)
 
+
 %% 3. MATERIALS
+
 % makeMat(name, E[psi], nu, su[psi], KIC[psi*sqrt(in)], sfatigue[psi], rho[lb/in^3], cost[$/lb], recyclable, water resistance, machinability)
 
+
 % su: use yield for ductile materials, ultimate for brittle ones.
+
 mats(1) = makeMat('Carbon steel, AISI 1030, Normalized', 30.2e6, .285, 67.4e3, 41.9e3, 41e3, 0.282, 0.463, 'yes', 'acceptable', 'average');
 
 %% 4. OPTIONS
+
 runSweep = true;           % also search h and b for a min-weight passing design
+
 hv = 0.20:0.01:2;       % width values to try (in)
+
 bv = 0.20:0.01:2;       % thickness values to try (in)
 
+
 %% 5. EVALUATE EACH MATERIAL AT THE ENTERED GEOMETRY
+
 for k = 1:numel(mats)
+
     r = evaluateDesign(mats(k), L, h, b, req);
+
     printReport(mats(k), L, h, b, req, r);
+
 end
 
 %% 6. OPTIONAL: SWEEP h AND b FOR EACH MATERIAL (L held fixed)
+
 if runSweep
+
     fprintf('\n=============== Design sweep at L = %.2f in ===============\n', L);
+
     for k = 1:numel(mats)
+
         m = mats(k);
+
         [H, B] = ndgrid(hv, bv);
+
         P      = req.M / L;
+
         I      = B .* H.^3 / 12;
+
         sig    = 6 * req.M ./ (B .* H.^2);
+
         defl   = P * L^3 ./ (3 * m.E * I);
+
         Xo     = m.su ./ sig;
+
         XK     = m.KIC ./ (req.Y * sig * sqrt(pi * req.a));
+
         XS     = m.sfat ./ sig;
+
         W      = m.rho * H .* B * L;
+
 
         ok = defl >= req.defl_min & Xo >= req.Xo & XK >= req.XK & XS >= req.XS;
 
+
         fprintf('\n%s: %d of %d (h,b) combinations pass all requirements.\n', ...
+
                 m.name, nnz(ok), numel(ok));
+
         if any(ok(:))
+
             Wok = W; Wok(~ok) = inf;
+
             [Wmin, idx] = min(Wok(:));
+
             fprintf('  Lightest passing design: h = %.2f in, b = %.2f in\n', H(idx), B(idx));
+
             fprintf('  weight = %.3f lb, cost = $%.2f, deflection = %.3f in\n', ...
+
                     Wmin, Wmin * m.cost, defl(idx));
+
             fprintf('  Xo = %.2f, XK = %.2f, XS = %.2f, sigma = %.2f ksi\n', ...
+
                     Xo(idx), XK(idx), XS(idx), sig(idx) / 1e3);
+
         else
+
             fprintf('  No passing design in this range. Try a different material,\n');
+
             fprintf('  a longer L, or a wider h/b grid.\n');
+
         end
+
     end
 end
 
 %% ===================== LOCAL FUNCTIONS =====================
 
 function m = makeMat(name, E, nu, su, KIC, sfat, rho, cost, recyc, water, mach)
+
     m.name = name;   m.E = E;       m.nu = nu;
+
     m.su = su;       m.KIC = KIC;   m.sfat = sfat;
+
     m.rho = rho;     m.cost = cost; m.recyc = recyc;
+
     m.water = water; m.mach = mach;
+
 end
+
 
 function r = evaluateDesign(m, L, h, b, req)
+
     P        = req.M / L;                        % lateral load (lbf)
+
     I        = b * h^3 / 12;                     % second moment of area (in^4)
+
     r.sigma  = 6 * req.M / (b * h^2);            % max normal stress (psi)
+
     r.defl   = P * L^3 / (3 * m.E * I);          % load point deflection (in)
+
     r.Xo     = m.su / r.sigma;
+
     r.K      = req.Y * r.sigma * sqrt(pi * req.a);
+
     r.XK     = m.KIC / r.K;
+
     r.XS     = m.sfat / r.sigma;
+
     r.weight = m.rho * h * b * L;                % lb
+
     r.cost   = r.weight * m.cost;                % USD
 
+
     r.passDefl = r.defl >= req.defl_min;
+
     r.passXo   = r.Xo   >= req.Xo;
+
     r.passXK   = r.XK   >= req.XK;
+
     r.passXS   = r.XS   >= req.XS;
+
     r.passAll  = r.passDefl && r.passXo && r.passXK && r.passXS;
+
 end
+
+
 
 function s = tag(p)
+
     if p, s = 'PASS'; else, s = 'FAIL'; end
+
 end
 
+
+
 function printReport(m, L, h, b, req, r)
+
     fprintf('\n=========================================================\n');
+
     fprintf(' Material: %s\n', m.name);
+
     fprintf(' L = %.3f in, h = %.3f in, b = %.3f in\n', L, h, b);
+
     fprintf('=========================================================\n');
+
     fprintf(' Max normal stress      : %8.2f ksi\n', r.sigma / 1e3);
+
     fprintf(' Load point deflection  : %8.3f in\n', r.defl);
+
     fprintf(' Stress intensity K     : %8.0f psi*sqrt(in)\n\n', r.K);
 
-    fprintf(' %-26s %10s %10s   %s\n', 'Requirement', 'Required', 'Actual', 'Result');
+
+
+    fprintf(' %-26s %10s %10s   %s\n', 'Requirement', 'Required', 'Actual', 'Result
+    ');
     fprintf(' %s\n', repmat('-', 1, 57));
+    
     fprintf(' %-26s %10.2f %10.3f   %s\n', 'Deflection (in) >=',   req.defl_min, r.defl, tag(r.passDefl));
+
     fprintf(' %-26s %10.2f %10.2f   %s\n', 'Strength SF (Xo) >=',  req.Xo,       r.Xo,   tag(r.passXo));
+
     fprintf(' %-26s %10.2f %10.2f   %s\n', 'Crack growth SF (XK) >=', req.XK,    r.XK,   tag(r.passXK));
+
     fprintf(' %-26s %10.2f %10.2f   %s\n', 'Fatigue SF (XS) >=',   req.XS,       r.XS,   tag(r.passXS));
+
     fprintf(' %s\n', repmat('-', 1, 57));
 
     fprintf('\n Weight   : %.3f lb\n', r.weight);
+
     fprintf(' Cost     : $%.2f\n', r.cost);
+
     fprintf(' Recyclable: %s | Fresh water: %s | Machinability: %s\n', ...
+
             m.recyc, m.water, m.mach);
+
     fprintf(' (Check recyclability, corrosion and machinability by hand in Granta.)\n');
 
+
     if r.passAll
+
         fprintf('\n >>> ALL HARD REQUIREMENTS MET <<<\n');
+
     else
+
         fprintf('\n >>> DESIGN DOES NOT MEET ALL REQUIREMENTS <<<\n');
+
     end
+    
 end
